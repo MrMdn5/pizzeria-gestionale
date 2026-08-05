@@ -88,6 +88,40 @@ PRINTER_PANUOZZERIA_IP=192.168.1.103
 PRINTER_FRITTURA_IP=192.168.1.104
 ```
 
+### Accesso dai device in rete (LAN)
+
+Il frontend deve essere raggiungibile dai tablet, non solo dal server:
+
+1. Sul server, ricava l'IP LAN: `hostname -I` (es. `192.168.1.100`).
+2. Crea `client/.env` con **l'IP del server**, non `localhost`:
+
+```
+VITE_SERVER_URL=http://192.168.1.100:3000
+```
+
+3. Riavvia il frontend (`npm run dev` in `client/`). Vite è già configurato con
+   `host: true`, quindi ascolta su tutte le interfacce.
+4. Dai tablet apri `http://192.168.1.100:5173`.
+
+> ⚠️ `VITE_SERVER_URL` viene letto **a build/avvio**: dopo averlo modificato
+> occorre riavviare il dev server, non basta ricaricare la pagina.
+
+### Troubleshooting: "le porte sono aperte ma i device non si collegano"
+
+| Sintomo | Causa | Fix |
+|---|---|---|
+| `http://IP:5173` non si apre dai tablet | Vite in ascolto solo su `127.0.0.1` | `vite.config.js` con `server.host: true` (già presente) |
+| La pagina si apre ma resta in caricamento / login fallisce | `client/.env` mancante → fallback su `http://localhost:3000`, che sul tablet è il tablet stesso | Imposta `VITE_SERVER_URL` con l'IP del server |
+| Nessuna delle due porte risponde dall'esterno | Firewall del server | `sudo ufw allow 3000/tcp && sudo ufw allow 5173/tcp` |
+| Interfaccia senza stili | PostCSS non configurato | `client/postcss.config.js` (già presente) |
+
+Verifica rapida dal server:
+
+```bash
+ss -tlnp | grep -E '3000|5173'   # deve mostrare 0.0.0.0 (o *), NON 127.0.0.1
+curl http://localhost:3000/api/health
+```
+
 ## 👥 Ruoli
 
 | Ruolo | Dispositivo | Permessi |
